@@ -1,0 +1,49 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check that the tag matches the app version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: test "v$(plutil -extract CFBundleShortVersionString raw Info.plist)" = "$GITHUB_REF_NAME"
+      - name: Test and build universal app
+        run: ./build.sh
+        env:
+          ARCHS: arm64 x86_64
+      - name: Package
+        run: ditto -c -k --keepParent build/RealQuit.app RealQuit.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: RealQuit
+          path: RealQuit.zip
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Download the built app
+        run: gh run download "$GITHUB_RUN_ID" --name RealQuit
+      - name: Publish release
+        run: gh release create "$GITHUB_REF_NAME" RealQuit.zip --verify-tag --title "RealQuit $GITHUB_REF_NAME" --generate-notes
