@@ -69,3 +69,7 @@ RealQuit listens for left mouse clicks with an event tap, and uses the Accessibi
 To count windows on other desktops it uses two private window server functions, because macOS has no public API for this. If they are missing, those windows are not counted.
 
 RealQuit makes no network connections and collects no data. The log above stays on your Mac.
+
+## License
+
+[MIT](LICENSE)
